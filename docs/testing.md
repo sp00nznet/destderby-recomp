@@ -36,6 +36,9 @@ It uses the game's own keys, and prints every second where the car is, its place
 `fps` prints the pictures and simulation steps a second since the last `fps`, the work a picture
 takes and the longest wait for a step. A race should have 23.33 steps a second.
 
+The script's clock leaves out any hold-up of half a second or more (a slow disk) and logs it; `fps` measures
+by the real clock.
+
 ## The route
 
 | Screen | Do |

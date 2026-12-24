@@ -32,8 +32,9 @@ for you; everything is built on your machine from your copy.
 
 ### The setup script
 
-Not yet tested from a clean clone. It needs a pcrecomp `main` with `mss_set_sample_file`, and says so if
-yours is older.
+Tested from a clean clone on a Windows test VM that had Python, Git and the Build Tools: about three and a
+half minutes. It needs a pcrecomp with `mss_set_sample_file` (after 23 December 2026), and says so if yours
+is older.
 
 1. Download this repository and unzip it somewhere with 1.5 GB free.
 2. Windows: double-click **`Setup.cmd`** and give it the `.cue`. Linux and macOS: not yet.
