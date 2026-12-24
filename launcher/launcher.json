@@ -1,0 +1,17 @@
+{
+  "title": "Destruction Derby",
+  "repo": "sp00nznet/destderby-recomp",
+  "accent": "#b5602a",
+  "note": {
+    "default": "The build takes a few minutes and about 1.5 GB. Python (with pefile and capstone) and the Visual Studio Build Tools with clang-cl (about 4 GB, 15 to 30 minutes more) are installed if they are missing. Choose the folder holding the .cue and .bin files of your Destruction Derby CD (DOS): the game checks for the CD's 20 tracks, so an .iso or a copy of the files does not work."
+  },
+  "game": {
+    "name": "Destruction Derby (DOS CD)",
+    "files": ["*.cue"]
+  },
+  "sources": [{ "repo": "sp00nznet/pcrecomp", "ref": "main", "dir": "pcrecomp" }],
+  "setup": {
+    "default": ["cmd", "/c", "Setup.cmd", "-Yes", "-GameDir", "{game}"]
+  },
+  "play": "Destruction Derby.lnk"
+}
