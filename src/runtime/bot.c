@@ -2,6 +2,7 @@
  * bot.c - the test player: drives car 0 with the game's own keys (A, Z, left, right), for scripted runs.
  *
  *   bot follow   round the track in the trail of the cars ahead (a race)
+ *   bot again    round the trail of an earlier race (Time Trials has no other car)
  *   bot hunt     at the nearest car, again and again (the Bowl)
  *   bot off
  *
@@ -39,8 +40,9 @@ static int at;
 
 int bot_command(const char* line) {
     if (strncmp(line, "bot ", 4)) return 0;
-    mode = !strcmp(line + 4, "follow") ? 1 : !strcmp(line + 4, "hunt") ? 2 : 0;
-    trail_n = at = 0;
+    int again = !strcmp(line + 4, "again");
+    mode = again || !strcmp(line + 4, "follow") ? 1 : !strcmp(line + 4, "hunt") ? 2 : 0;
+    if (mode && !again) trail_n = at = 0;
     if (!mode) for (int k = 0; k < 4; k++) hold(k, 0);
     printf("[bot] %s\n", line + 4);
     return 1;

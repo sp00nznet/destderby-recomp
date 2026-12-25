@@ -19,6 +19,7 @@
  *   derby [--game DIR] [--data DIR] [--cd DIR] [--args A] [--headless]
  *          [--seconds S] [--watchdog S] [--shot S FILE]... [--keys "S:key,..."]
  *          [--mailbox FILE] [--log] [--mute] [--wav FILE]
+ *          [--hires 1..4] [--wide] [--smooth] [--check] [--states FILE] [--record FILE] [--replay FILE]
  *          [--scale MODE] [--look natural|vivid] [--fullscreen] [--windowed] [--classic] [--gdi] [--no-pad]
  *
  * --keys presses a key (or does what a line of the mailbox does, "40:peek 57C8EC 4") at S seconds of guest time: enter space esc up down
@@ -37,6 +38,7 @@
 #include "audio.h"
 #include "bot.h"
 #include "cdda.h"
+#include "picture.h"
 #include "present/present.h"
 
 extern const uint32_t recomp_image_base, recomp_image_size, recomp_image_stack, recomp_entry_va;
@@ -62,11 +64,33 @@ static double release_at;
 static CRITICAL_SECTION pic_lock;
 static uint32_t pic[PIC_W * PIC_H];
 static int pic_w = 320, pic_h = 200, pic_ok;
+/* The same picture at the settings' size (picture.c), and the game's 320x200 of it: it stands for the
+ * screen for as long as the screen's memory still holds that. */
+static uint8_t fine[PICTURE_MAX_W * PICTURE_MAX_H], fine_of[64000];
+static uint32_t fine_pal[256];
+static int fine_w, fine_h, fine_on;
 static void take_picture(void) {
     int w, h;
     EnterCriticalSection(&pic_lock);
     if (dos32_frame(pic, PIC_W, PIC_H, &w, &h)) { pic_w = w; pic_h = h; pic_ok = 1; }
+    fine_on = fine_w && dos32_video_mode() == 0x13 && !memcmp(fine_of, dos32_mem(0xA0000), sizeof fine_of);
+    if (fine_on) {
+        recomp_out8(0x3C7, 0);           /* the VGA's 256 colors, 6 bits each */
+        for (int i = 0; i < 256; i++) {
+            uint32_t c = 0;
+            for (int k = 0; k < 3; k++) { uint32_t v = recomp_in8(0x3C9) & 63; c = c << 8 | v << 2 | v >> 4; }
+            fine_pal[i] = c;
+        }
+    }
     LeaveCriticalSection(&pic_lock);
+}
+/* The picture now, 0x00RRGGBB, in the settings' size when there is one. The lock is the caller's. */
+static uint32_t* full_picture(int* w, int* h) {
+    static uint32_t big[PICTURE_MAX_W * PICTURE_MAX_H];
+    if (!fine_on) { *w = pic_w; *h = pic_h; return pic; }
+    *w = fine_w; *h = fine_h;
+    for (int i = 0; i < fine_w * fine_h; i++) big[i] = fine_pal[fine[i]];
+    return big;
 }
 
 
@@ -75,8 +99,39 @@ static void take_picture(void) {
  * busy is the time from a frame's first step to its picture, the frame's work without the wait. */
 static double now_s(void);
 LONG steps;
+static int race_step, trace, replaying;
+static FILE *rec, *states;
 static LONG frames;
+static int differs, differs_sum, differs_n;       /* --check: thousandths of the picture */
 static double busy, step_at, longest;     /* longest: seconds between two steps */
+/* A race's steps, counted from where it began: `--record FILE` keeps the controls of every step (the eight words
+ * the queue hands over), `--replay FILE` puts them back, and --states FILE writes the whole car table every
+ * hundred, and prints its checksum: the same drive, whatever the picture's settings. For that the game's random numbers start over from
+ * the step's number, and a picture is drawn for every step: how many are drawn must not count. */
+static int proving(void) { return states || rec; }
+static void race(void) {
+    static int32_t opening = INT32_MAX;
+    int32_t now = *(int32_t*)dos32_mem(0x885770);        /* the opening shot's way so far */
+    uint8_t* controls = dos32_mem(0x881194);
+    if (now < opening) { race_step = 0; if (rec) rewind(rec); if (states) rewind(states); }
+    opening = now;
+    if (rec && replaying) { if (fread(controls, 16, 1, rec) != 1) memset(controls, 0, 16); }
+    else if (rec) fwrite(controls, 16, 1, rec);
+    *(uint32_t*)dos32_mem(0x48104C) = ++race_step;
+    if (race_step % 100 || !states) return;
+    uint32_t h = 2166136261u;
+    const uint8_t* cars = dos32_mem(0x7C1D3C);
+    for (int k = 0; k < 20 * 0x13C; k++) {
+        int f = k % 0x13C;                   /* not a car's corners as last drawn: only a car in view gets those */
+        if ((f < 0x18 || f >= 0x48) && (f < 0x70 || f >= 0x7C)) h = (h ^ cars[k]) * 16777619u;
+    }
+    fwrite(cars, 0x13C, 20, states);
+    printf("[state] step %d %08X\n", race_step, h);
+}
+void dd_queued(void (*lifted)(void)) {
+    lifted();
+    if (proving() && (int16_t)g_eax > 1) g_eax = 1;
+}
 void dd_step(void (*lifted)(void)) {
     static double last;
     double t = now_s();
@@ -85,13 +140,32 @@ void dd_step(void (*lifted)(void)) {
     if (!step_at) step_at = t;
     steps++;
     lifted();
+    if (proving()) race();
 }
 void dd_show(void (*lifted)(void)) {
     lifted();
+    if (proving()) *(uint32_t*)dos32_mem(0x48104C) = race_step;
     frames++;
     if (step_at) busy += now_s() - step_at;
     step_at = 0;
+    if (trace > 0) {                      /* `trace N`: where the next N pictures were drawn from */
+        trace--;
+        printf("[trace] %.3fs step %d part %d camera %d %d yaw %d\n", now_s(), (int)steps, *(int32_t*)dos32_mem(0x47DCFB),
+               *(int32_t*)dos32_mem(0x84F714), *(int32_t*)dos32_mem(0x84F71C), *(int16_t*)dos32_mem(0x84F786));
+    }
+    int w, h;
+    const uint8_t* p = picture_get(&w, &h);
+    if (g_picture.check) {
+        int d = picture_differs();
+        if (d > differs) differs = d;
+        differs_sum += d; differs_n++;
+    }
+    EnterCriticalSection(&pic_lock);
+    fine_w = p ? w : 0; fine_h = h;
+    if (p) { memcpy(fine, p, (size_t)w * h); memcpy(fine_of, dos32_mem(0xA0000), sizeof fine_of); }
+    LeaveCriticalSection(&pic_lock);
     take_picture();
+    picture_next();
 }
 
 static int key_code(const char* k) {
@@ -113,11 +187,20 @@ static int key_code(const char* k) {
 }
 
 static void write_bmp(const char* path) {
+    if (g_picture.check && !strstr(path, ".own.")) {     /* the game's own beside it */
+        char own[MAX_PATH + 8];
+        snprintf(own, sizeof own, "%s.own.bmp", path);
+        write_bmp(own);
+    }
     int w, h;
-    static uint32_t frame[PIC_W * PIC_H];
+    static uint32_t frame[PICTURE_MAX_W * PICTURE_MAX_H];
     if (!pic_ok) { printf("[shot] no graphics mode yet (mode %02X)\n", dos32_video_mode()); return; }
     EnterCriticalSection(&pic_lock);
-    memcpy(frame, pic, sizeof frame); w = pic_w; h = pic_h;
+    int f_on = fine_on;
+    if (strstr(path, ".own.")) fine_on = 0;
+    uint32_t* now = full_picture(&w, &h);
+    fine_on = f_on;
+    memcpy(frame, now, (size_t)w * h * 4);
     LeaveCriticalSection(&pic_lock);
     FILE* f = fopen(path, "wb");
     if (!f) return;
@@ -149,10 +232,10 @@ static double now_s(void) {
 }
 
 /* --mailbox FILE: lines dropped into FILE while the game runs are done as they
- * arrive, 0.4 s apart: a key or mouse action as in --keys, `shot PATH`,
+ * arrive, 0.4 s apart: a key or mouse action as in --keys, `when` and `until` (waiting), `shot PATH`,
  * `burst N DT PREFIX`, `where` (the lifted function running and the code
  * addresses on the guest stack), `peek ADDR N`, `poke ADDR V` (a dword), `dump FILE`, `vga`, `bot follow`,
- * `bot hunt` and `bot off` (bot.c's test player) or `quit`. The file is deleted when read. Drives a headless run step by step. */
+ * `bot again`, `bot hunt` and `bot off` (bot.c's test player) or `quit`. The file is deleted when read. Drives a headless run step by step. */
 static char mailbox[MAX_PATH];
 /* One line of the mailbox, or a --keys entry, that is not a key: 1 if it was one. */
 static int command(const char* line, double t) {
@@ -170,12 +253,19 @@ static int command(const char* line, double t) {
     else if (!strcmp(line, "fps")) {     /* race frames and simulation steps since the last `fps` */
         static LONG f0, s0; static double t0, b0;
         t = now_s();
-        printf("[fps] %.3fs %.2f frames and %.2f steps a second, %.2f ms of work a frame, longest wait for a step %.3f s\n", t, (frames - f0) / (t - t0),
-               (steps - s0) / (t - t0), frames > f0 ? (busy - b0) * 1000 / (frames - f0) : 0.0, longest);
-        longest = 0;
+        printf("[fps] %.3fs %.2f frames and %.2f steps a second, %.2f ms from a step to its picture, %.2f ms to draw a step's, longest wait for a step %.3f s\n", t, (frames - f0) / (t - t0),
+               (steps - s0) / (t - t0), frames > f0 ? (busy - b0) * 1000 / (frames - f0) : 0.0,
+               steps > s0 ? picture_ms / (steps - s0) : 0.0, longest);
+        picture_ms = 0;
+        if (g_picture.check) printf("[check] the second picture differs from the game's in %.1f%% of its pixels, %.1f%% at most\n", differs_n ? differs_sum / 10.0 / differs_n : 0, differs / 10.0);
+        longest = 0; differs = differs_sum = differs_n = 0;
         f0 = frames; s0 = steps; t0 = t; b0 = busy;
     }
     else if (!strcmp(line, "vga")) dos32_vga_dump();
+    else if (!strncmp(line, "trace ", 6)) trace = atoi(line + 6);
+    else if (!strncmp(line, "hires ", 6)) g_picture.scale = atoi(line + 6);
+    else if (!strncmp(line, "wide ", 5)) g_picture.wide = atoi(line + 5);
+    else if (!strncmp(line, "smooth ", 7)) g_picture.smooth = atoi(line + 7);
     else if (!strncmp(line, "dump ", 5)) {   /* dump FILE: the program's image and data as they are now */
         FILE* d = fopen(line + 5, "wb");
         if (d) { fwrite(dos32_mem(recomp_image_base), 1, recomp_image_size, d); fclose(d); printf("[dump] %.3fs %s\n", now_s(), line + 5); }
@@ -225,12 +315,32 @@ static void read_mailbox(double t) {
 
 /* The script's clock leaves out the time the machine held the program up (a slow disk), so its
  * keys still meet the screens they are for. `fps` measures by the real one. */
+static double lost;                       /* what script_now leaves out */
 static double script_now(void) {
-    static double prev, lost;
+    static double prev;
     double t = now_s();
     if (t - prev > 0.5) { lost += t - prev; printf("[script] %.1fs: held up for %.1f s\n", t, t - prev); }
     prev = t;
     return t - lost;
+}
+
+/* `when ADDR V` holds the script until the guest word at ADDR is V (hex), `until KEY ADDR V` presses KEY
+ * every 2 s till then: a menu that takes its time, or drops a key, can't put the script out of step. */
+static int waiting(double t) {
+    static double since, next;
+    char key[16]; unsigned a, v;
+    const char* w = keys[ikey].what;
+    int until = sscanf(w, "until %15s %x %x", key, &a, &v) == 3;
+    if (!until && sscanf(w, "when %x %x", &a, &v) != 2) return 0;
+    if (!since) { since = t; next = t; }
+    if (*(uint16_t*)dos32_mem(a) != v) {
+        if (until && t >= next) { int sc = key_code(key); dos32_key(sc, 1); held_key = sc; release_at = t + 0.15; next = t + 2; }
+        return 1;
+    }
+    printf("[keys] %.1fs %s: after %.1f s\n", t, w, t - since);
+    lost += t - since; since = 0;
+    ikey++;
+    return 1;
 }
 
 static void script_step(void) {
@@ -244,6 +354,7 @@ static void script_step(void) {
         held_key = 0;
     }
     while (!held_key && ikey < nkeys && t >= keys[ikey].at) {
+        if (waiting(t)) return;
         if (command(keys[ikey].what, t)) { ikey++; continue; }
         if (keys[ikey].what[0] == '+' || keys[ikey].what[0] == '-') {   /* +key goes down and stays, -key comes up */
             int sc = key_code(keys[ikey].what + 1);
@@ -298,14 +409,16 @@ static void dd_mute(int on) { audio_master(on ? 0 : 127); }
 /* ---- the window: pcrecomp's presenter --------------------------------------- */
 
 static int dd_frame(present_frame* f) {
-    static uint32_t shown[PIC_W * PIC_H];   /* the presenter draws from it after we return */
-    EnterCriticalSection(&pic_lock);
-    memcpy(shown, pic, sizeof shown);
-    int w = pic_w, h = pic_h;
-    LeaveCriticalSection(&pic_lock);
+    static uint32_t shown[PICTURE_MAX_W * PICTURE_MAX_H];   /* the presenter draws from it after we return */
+    int w, h;
     memset(f, 0, sizeof *f);
+    EnterCriticalSection(&pic_lock);
+    uint32_t* now = full_picture(&w, &h);
+    memcpy(shown, now, (size_t)w * h * 4);
+    LeaveCriticalSection(&pic_lock);
     f->px = shown; f->w = w; f->h = h; f->bpp = 32;
     f->aspect_w = 4; f->aspect_h = 3;    /* 320x200's tall pixels */
+    if (w * 5 > h * 9) { f->aspect_w = w * 5; f->aspect_h = h * 6; }     /* the wide view's: 5:6 each */
     return 1;
 }
 
@@ -315,6 +428,25 @@ static int dd_frame(present_frame* f) {
     "dpad_up = UPARROW\r\ndpad_down = DOWNARROW\r\ndpad_left = LEFTARROW\r\ndpad_right = RIGHTARROW\r\n" \
     "a = ENTER\r\nb = ESCAPE\r\nrt = A\r\nlt = Z\r\nx = Z\r\nstart = ESCAPE\r\n"
 
+/* F10's items of the game's picture (picture.h), kept in derby.ini's [picture]. */
+enum { ID_SCALE = 100, ID_WIDE = 110, ID_SMOOTH = 111 };
+static void dd_menu(void* m) {
+    HMENU sub = CreatePopupMenu();
+    for (int k = 1; k <= PICTURE_MAX_SCALE; k++) {
+        char name[64];
+        snprintf(name, sizeof name, k == 1 ? "%dx%d (as it was)" : "%dx%d", 320 * k, 200 * k);
+        AppendMenuA(sub, MF_STRING | (g_picture.scale == k ? MF_CHECKED : 0), ID_SCALE + k, name);
+    }
+    AppendMenuA(m, MF_POPUP, (UINT_PTR)sub, "Drawn at");
+    AppendMenuA(m, MF_STRING | (g_picture.wide ? MF_CHECKED : 0), ID_WIDE, "Widescreen (sees more of the track)");
+    AppendMenuA(m, MF_STRING | (g_picture.smooth ? MF_CHECKED : 0), ID_SMOOTH, "Smooth motion (70 pictures a second)");
+}
+static void dd_command(int id) {
+    if (id > ID_SCALE && id <= ID_SCALE + PICTURE_MAX_SCALE) present_ini_set_int("picture", "scale", g_picture.scale = id - ID_SCALE);
+    else if (id == ID_WIDE) present_ini_set_int("picture", "wide", g_picture.wide = !g_picture.wide);
+    else if (id == ID_SMOOTH) present_ini_set_int("picture", "smooth", g_picture.smooth = !g_picture.smooth);
+}
+
 present_hooks present_title = {
     .name = "Destruction Derby",
     .ini = "derby.ini",
@@ -323,6 +455,8 @@ present_hooks present_title = {
     .key = dos32_key,
     .mouse = dos32_mouse,
     .mute = dd_mute,
+    .menu = dd_menu,
+    .command = dd_command,
 };
 
 static const char* prog_args = NULL;
@@ -396,13 +530,24 @@ int main(int argc, char** argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);   /* the presenter's lines, in order, in a redirected log */
     present_load_settings();             /* derby.ini; the options below override it */
+    g_picture.scale = present_ini_int("picture", "scale", 1);
+    g_picture.wide = present_ini_int("picture", "wide", 0);
+    g_picture.smooth = present_ini_int("picture", "smooth", 0);
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--headless")) headless = 1;
-        else if (!strcmp(argv[i], "--classic")) {      /* the monitor's plain pixels, whatever the ini says */
+        else if (!strcmp(argv[i], "--classic")) {      /* the game as it was, in the monitor's plain pixels, whatever the ini says */
+            g_picture.scale = 1; g_picture.wide = g_picture.smooth = 0;
             char* v[] = { argv[0], "--scale", "nearest", "--look", "natural" };
             for (int k = 1; k < 5; k++) present_arg(5, v, &k);
         }
         else if (present_arg(argc, argv, &i)) {}   /* --scale, --fullscreen, --gdi... */
+        else if (!strcmp(argv[i], "--hires") && i + 1 < argc) g_picture.scale = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--wide")) g_picture.wide = 1;
+        else if (!strcmp(argv[i], "--smooth")) g_picture.smooth = 1;
+        else if (!strcmp(argv[i], "--check")) g_picture.check = 1;
+        else if (!strcmp(argv[i], "--states") && i + 1 < argc) states = fopen(argv[++i], "wb");
+        else if (!strcmp(argv[i], "--record") && i + 1 < argc) rec = fopen(argv[++i], "wb");
+        else if (!strcmp(argv[i], "--replay") && i + 1 < argc) { rec = fopen(argv[++i], "rb"); replaying = 1; }
         else if (!strcmp(argv[i], "--log")) cfg.log = 1;
         else if (!strcmp(argv[i], "--mute")) mute = 1;
         else if (!strcmp(argv[i], "--wav") && i + 1 < argc) wav = argv[++i];
@@ -421,6 +566,7 @@ int main(int argc, char** argv) {
         else {
             printf("usage: derby [--game DIR] [--data DIR] [--cd DIR] [--args A] [--headless] [--seconds S] [--watchdog S]\n"
                    "       [--shot S FILE] [--keys \"S:key,...\"] [--mailbox FILE] [--log] [--mute] [--wav FILE]\n"
+                   "       [--hires 1..4] [--wide] [--smooth] [--check] [--states FILE] [--record FILE] [--replay FILE]\n"
                    "       [--scale MODE] [--look natural|vivid] [--fullscreen] [--windowed] [--classic] [--gdi] [--no-pad]\n");
             return 1;
         }

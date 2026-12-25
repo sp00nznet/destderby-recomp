@@ -24,7 +24,7 @@ file(GLOB GEN ${G}/recomp_*.c)
 if(NOT GEN)
   message(FATAL_ERROR "src/recomp/gen is empty: run `py -3 run_lift.py` first")
 endif()
-add_executable(derby ${GEN} ${G}/image_data.c src/runtime/main.c src/runtime/bot.c ${DOS32}/dos32.c ${DOS32}/audio.c
+add_executable(derby ${GEN} ${G}/image_data.c src/runtime/main.c src/runtime/bot.c src/runtime/picture.c ${DOS32}/dos32.c ${DOS32}/audio.c
   ${DOS32}/mss.c ${PCRECOMP}/runtime/cdda/cdda.c)
 pcrecomp_present(derby)
 target_include_directories(derby PRIVATE src/runtime ${G} ${DOS32} ${PCRECOMP}/runtime/cdda ${PCRECOMP}/runtime/recomp32)

@@ -82,8 +82,29 @@ OVERRIDES = {'dd': {
     0x00401EBC: 'mss_set_pan',
     0x00401F32: 'mss_set_loop_count',
     0x00401FA8: 'mss_status',
+    0x00437378: 'dd_queued',                # how many steps wait there
     0x004373E3: 'dd_step',                  # takes one simulation step from the queue
     0x00413D59: 'dd_show',                  # copies the finished picture to the screen, once a frame
+    # What the game draws with, for more pixels, more view and more pictures (src/runtime/picture.c).
+    0x0040EB28: 'dd_project_model',         # a model's corners to the screen
+    0x00413653: 'dd_project_one',           # one corner
+    0x0040F436: 'dd_flat',                  # a triangle in one color, its corners in 0x4785F8 on
+    0x0040F3D8: 'dd_flat_model',            # the same, its corners by number
+    0x0040F7CE: 'dd_tex',                   # a textured triangle
+    0x0040F770: 'dd_tex_model',
+    0x00414035: 'dd_rect',                  # a filled rectangle
+    0x00413F2E: 'dd_copy',                  # a copied one
+    0x0041408C: 'dd_stretch',               # a stretched one
+    0x00454DCC: 'dd_ground_tiles',
+    0x00454AA9: 'dd_ground_flat',
+    0x00451945: 'dd_background',            # sky and ground
+    0x00451B38: 'dd_list',                  # the finished picture out, the next one drawn
+    0x00413CD6: 'dd_blank',
+    0x0042EFB2: 'dd_pause',                 # the pause menu, a loop of its own
+    0x0043DF5C: 'dd_camera',                # the planes that bound the view
+    0x004345B4: 'dd_not_between',           # plays a sound
+    0x00412594: 'dd_not_between',           # looks after the disc's music, once a picture
+    0x0041962D: 'dd_draw',                  # a race's picture: builds the list, then 0x451B38
 }}
 
 
