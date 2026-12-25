@@ -441,10 +441,11 @@ static void dd_menu(void* m) {
     AppendMenuA(m, MF_STRING | (g_picture.wide ? MF_CHECKED : 0), ID_WIDE, "Widescreen (sees more of the track)");
     AppendMenuA(m, MF_STRING | (g_picture.smooth ? MF_CHECKED : 0), ID_SMOOTH, "Smooth motion (70 pictures a second)");
 }
+static const char* picture_ini = "picture";     /* the section they are saved in */
 static void dd_command(int id) {
-    if (id > ID_SCALE && id <= ID_SCALE + PICTURE_MAX_SCALE) present_ini_set_int("picture", "scale", g_picture.scale = id - ID_SCALE);
-    else if (id == ID_WIDE) present_ini_set_int("picture", "wide", g_picture.wide = !g_picture.wide);
-    else if (id == ID_SMOOTH) present_ini_set_int("picture", "smooth", g_picture.smooth = !g_picture.smooth);
+    if (id > ID_SCALE && id <= ID_SCALE + PICTURE_MAX_SCALE) present_ini_set_int(picture_ini, "scale", g_picture.scale = id - ID_SCALE);
+    else if (id == ID_WIDE) present_ini_set_int(picture_ini, "wide", g_picture.wide = !g_picture.wide);
+    else if (id == ID_SMOOTH) present_ini_set_int(picture_ini, "smooth", g_picture.smooth = !g_picture.smooth);
 }
 
 present_hooks present_title = {
@@ -537,6 +538,8 @@ int main(int argc, char** argv) {
         if (!strcmp(argv[i], "--headless")) headless = 1;
         else if (!strcmp(argv[i], "--classic")) {      /* the game as it was, in the monitor's plain pixels, whatever the ini says */
             g_picture.scale = 1; g_picture.wide = g_picture.smooth = 0;
+            picture_ini = "classic picture";
+            present_title.section = "classic";     /* what is changed here is saved there: the player's settings stay */
             char* v[] = { argv[0], "--scale", "nearest", "--look", "natural" };
             for (int k = 1; k < 5; k++) present_arg(5, v, &k);
         }

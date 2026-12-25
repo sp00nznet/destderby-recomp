@@ -20,3 +20,4 @@
 - A test player (`bot follow`, `bot hunt`): a race and a Destruction Derby in the Bowl driven by script to
   their ends.
 - `Setup.cmd` and the launcher's files.
+- What F9, F11, F12 and the F10 menu change in `--classic` is no longer saved over your own settings.
