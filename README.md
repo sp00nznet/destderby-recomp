@@ -13,15 +13,25 @@ Miles Sound System and the CD. The lift driver and the host come from the
 
 ## What it adds
 
-- **A window of its own**, with pcrecomp's presenter: F11 or Alt+Enter is fullscreen, F12 goes through the
-  scalings (sharp, smooth, CRT, nearest, integer), F9 is vivid color, F10 the settings menu. The picture
-  keeps its 4:3 shape, and what you choose is saved in `derby.ini`.
-- **An Xbox pad**: RT accelerates, LT or X brakes, the left stick or the d-pad steers, A chooses, B goes back,
-  Start pauses. `controller.ini` beside the program changes the buttons.
-- `--classic` starts with plain pixels and natural color, whatever the settings say.
+The race itself is untouched: the same cars, rules and speed. Out of the box you get the game's own picture,
+scaled cleanly; the rest are settings in the F10 menu, saved in `derby.ini`.
 
-The window and the pad are pcrecomp's and are not tested with this game yet. The race itself is untouched:
-the same 320x200 picture, rules and speed.
+- **Drawn at 2, 3 or 4 times the size** ("Drawn at"): the game's own shapes and textures, drawn again with
+  up to 1280x800 pixels instead of 320x200. The lettering, the damage panel and the title pictures are flat
+  pictures and stay as they were.
+- **Widescreen**: 16:9, with more of the track on both sides, nothing stretched.
+- **Smooth motion**: 70 pictures a second instead of 23. The two between each of the game's steps are drawn
+  the way the game itself places the cars between steps; the simulation is the same, checked car by car.
+  Replays stay at 23.
+- **A window of its own**, with pcrecomp's presenter: F11 or Alt+Enter is fullscreen, F12 goes through the
+  scalings (sharp, smooth, CRT, nearest, integer), F9 is vivid color.
+- **An Xbox pad**: RT accelerates, LT or X brakes, the left stick or the d-pad steers, Y is the view
+  from inside the car, A or Start chooses in the menus and pauses a race. `controller.ini` beside the program
+  changes the buttons.
+- `--classic` starts the game as it was: 320x200, 23 pictures a second, plain pixels, natural color, whatever
+  the settings say.
+
+![The same moment: the game as it was, and wide at 1280x800](docs/screenshots/wide.png)
 
 ## Getting Started
 
@@ -59,22 +69,26 @@ is older.
 
 ### Keys
 
-**A** accelerates, **Z** brakes and reverses, the **left** and **right** arrows steer. In the menus the
-arrows and Enter; Esc goes back, and pauses a race. Esc on the main menu leaves the game. The
-game's Options, Controls page changes the keys.
+**A** accelerates, **Z** brakes and reverses, the **left** and **right** arrows steer, **F2** is the view from
+inside the car. In the menus the arrows and Enter; the game has no key to go back a menu. Enter or Esc pauses
+a race. Esc on the main menu leaves the game. The game's Options, Controls page changes the keys.
 
 ## Status
 
-**Playable:** driven by script, a whole twelve-lap race and a whole Destruction Derby in the Bowl run to
-their ends, with damage, sound and the disc's music. Nobody has played it by hand yet.
+**Playable:** driven by script on every track, in every kind of race for one player, with damage, sound and
+the disc's music. Nobody has played it by hand yet.
 
 | Stage | State |
 |---|---|
 | Lift | 5,518 functions, 0 errors |
 | Menus, options | ✅ |
-| Wreckin' Racing on the Speedway, 12 laps | ✅ at 23.33 pictures a second, the game's own rate |
+| Wreckin' Racing on the five tracks | ✅ 23.33 steps a second, the game's own rate; whole races on the Speedway and in City Heat |
 | The Bowl, to the wreck | ✅ |
+| Time Trials, Stock Car racing, the Duel | ✅ |
+| The Stock Car championship | ✅ the first race, its league table and into the second |
 | Replays | ✅ |
+| 1280x800, widescreen, smooth motion | ✅ the same race, checked car by car |
+| The window and the pad | ✅ on a test VM's desktop, with a stand-in for the pad |
 | Effects and the CD's music | play; measured, not listened to |
 | Linked play | not tried |
 | Linux, macOS | not yet |
@@ -83,12 +97,16 @@ The full table is [docs/STATUS.md](docs/STATUS.md).
 
 ## Screenshots
 
-Real output of the recompiled program, saved from the game's own framebuffer:
+Real output of the recompiled program, saved from its own frames. City Heat, Ocean Drive, Crossover and Cactus
+Creek are wide and at 3 or 4 times the size; the rest is the game as it was:
 
 | | |
 |---|---|
 | ![Main menu](docs/screenshots/main-menu.png) | ![The start of a race](docs/screenshots/race.png) |
 | ![Crashing in the Bowl](docs/screenshots/bowl-crash.png) | ![Nearly wrecked](docs/screenshots/bowl-smoke.png) |
+| ![City Heat](docs/screenshots/city-heat.png) | ![Ocean Drive](docs/screenshots/ocean-drive.png) |
+| ![Crossover](docs/screenshots/crossover.png) | ![Cactus Creek](docs/screenshots/cactus-creek.png) |
+| ![Time Trials](docs/screenshots/time-trials.png) | |
 
 ## Documentation
 

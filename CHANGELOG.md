@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Picture settings in the F10 menu, saved in `derby.ini`: drawn at 2, 3 or 4 times the size, widescreen with
+  more of the track, smooth motion at 70 pictures a second. All off to start with; `--classic` turns them off
+  whatever the ini says.
+- `--record`, `--replay` and `--states`: the same drive with other settings, compared car by car.
+- `--check` compares the second picture with the game's own.
+- The test player finds its way through the menus by the game's own cursor (`until`, `when`), and drives Time
+  Trials (`bot again`). City Heat, Time Trials and Stock Car racing now have scripted runs.
+- The pad: Y is the view from inside the car, Start is Enter (it pauses and chooses, and no longer leaves the
+  game from the main menu), B is free.
+- `fps` counts the whole of the drawing; the first figures left most of it out.
 - `tools/unpack.py` lays out the CD (a CUE with its BINs) as the game's own installer would, unpacking its
   PSYUNZIP archives.
 - `DD.EXE` lifted whole with 0 errors, its self-patching drawing loops included.

@@ -426,7 +426,7 @@ static int dd_frame(present_frame* f) {
 #define PAD_KEYS "; Destruction Derby's Xbox controller (pcrecomp's mapper): each input presses a key.\r\n" \
     "stick_up = UPARROW\r\nstick_down = DOWNARROW\r\nstick_left = LEFTARROW\r\nstick_right = RIGHTARROW\r\n" \
     "dpad_up = UPARROW\r\ndpad_down = DOWNARROW\r\ndpad_left = LEFTARROW\r\ndpad_right = RIGHTARROW\r\n" \
-    "a = ENTER\r\nb = ESCAPE\r\nrt = A\r\nlt = Z\r\nx = Z\r\nstart = ESCAPE\r\n"
+    "a = ENTER\r\nrt = A\r\nlt = Z\r\nx = Z\r\ny = F2\r\nstart = ENTER\r\n"
 
 /* F10's items of the game's picture (picture.h), kept in derby.ini's [picture]. */
 enum { ID_SCALE = 100, ID_WIDE = 110, ID_SMOOTH = 111 };

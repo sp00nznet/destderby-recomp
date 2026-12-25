@@ -52,3 +52,35 @@ nothing. The changeable keys are the bytes at 0x47FE38: left, right, square, cro
 
 The table of cars is at 0x7C1D3C, 13Ch bytes each, the player first: the angle at +04 (4096 a turn), x at
 +08, z at +10h, six words of damage from +110h (0 to 4096), and the place at +138h.
+
+## The picture (`src/runtime/picture.c`)
+
+The game draws in software into a 320x200 buffer at 0x77C96C, with a handful of routines: triangles in one
+color or with a texture, filled, copied and stretched rectangles, and the ground a line at a time. Each is
+taken over. The game's own runs as before; then, when a setting asks for it, the same shape is drawn again
+into a second buffer of 2 to 4 times the lines, with the game's textures and blending.
+
+- **Whole pixels.** The game rounds a corner to a pixel before it draws. The projection (0x40EB28,
+  0x413653) is taken over too and keeps the fractions, by the rounded corner they belong to, so edges stand
+  still at the finer size and shapes that shared a corner still do.
+- **Widescreen** is 53 of the game's pixels more on each side, 426 across. The planes that decide what gets
+  drawn (0x43D706) are opened as far; the panel stays where it was; the sky goes round in 320 pixels.
+- **The check.** `--check` draws the second buffer at the game's own size with its rounded corners, and
+  `fps` prints how many pixels differ from the game's own: 1 to 2.4% on the Speedway and 2 to 4.4% in the
+  Bowl on average, on the edges of shapes; 0 in the menus.
+
+## Pictures between steps
+
+A step comes every third tick, and the race loop already places the cars by thirds of a step (0x47DCFB), by
+when it gets to draw. With smooth motion the race is drawn at the other two ticks as well: the program's
+memory is put aside, the race drawn from where this step's picture began, and the memory put back, all but
+the picture. Two things needed care:
+
+- The chase camera turns 0x1C0/0x1000 of the way to the car's heading at every *picture* (0x43966F), not by
+  thirds, so it is given a head start of as many thirds.
+- The drawing starts sounds and looks after the CD's music (0x4345B4, 0x412594); between steps those are
+  left out.
+
+**The race is the same.** `--record` keeps a race's controls step by step, `--replay` plays them into a new
+run, and `--states` writes the whole table of cars every hundred steps. The one part that may differ is the
+corners of a car as last drawn (+18h to +47h, +70h to +7Bh), which only a car in view gets.
