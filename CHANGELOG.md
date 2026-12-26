@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-25
 
 - Picture settings in the F10 menu, saved in `derby.ini`: drawn at 2, 3 or 4 times the size, widescreen with
   more of the track, smooth motion at 70 pictures a second. All off to start with; `--classic` turns them off
