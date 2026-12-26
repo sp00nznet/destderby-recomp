@@ -18,7 +18,7 @@ repository and are excluded by `.gitignore`.
 
 | Path | From | License |
 |---|---|---|
-| `run_lift.py`, `build.cmd`, `src/runtime/main.c`, `tools/disas.py`, `tools/setup.ps1` | our [Micro Machines 2](https://github.com/sp00nznet/mm2-recomp), [Jagged Alliance](https://github.com/sp00nznet/jagged-recomp) and Mass Destruction recomps | MIT (ours) |
+| `run_lift.py`, `build.cmd`, `src/runtime/main.c`, `tools/disas.py`, `tools/setup.ps1` | our [Micro Machines 2](https://github.com/sp00nznet/mm2-recomp) recomp | MIT (ours) |
 | the DOS/4GW host, the LE lifter, the archive's decompressor, the presenter (not vendored; built from a checkout beside this one) | [pcrecomp](https://github.com/sp00nznet/pcrecomp) | MIT (ours) |
 
 There is no third-party code in this repository.

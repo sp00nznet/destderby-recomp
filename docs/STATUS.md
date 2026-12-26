@@ -30,7 +30,7 @@ and in a window on test VMs, played by script. Nobody has played it by hand.
 | The same race | a drive of 2,000 steps on the Speedway and one of 6,300 in the Bowl, played back with the settings off and on: every car the same at every hundredth step |
 | Work | on the test VM a picture takes about 1.5 ms to draw as it was, and 4 to 8 ms at 1280x800 and wide, with the VM's other work beside it; smooth motion needs it under 14 |
 | The window | works on a test VM's desktop: F9, F11, F12, the F10 menu, `derby.ini` read back at the next start, `--classic` over it |
-| The pad | works with netlab's stand-in for an Xbox pad: the menus, RT, LT, the stick, Y, pausing; a changed `controller.ini` (Y accelerates) too. Not tried with a real one, nor pulled out in a race |
+| The pad | works with a stand-in for an Xbox pad: the menus, RT, LT, the stick, Y, pausing; a changed `controller.ini` (Y accelerates) too. Not tried with a real one, nor pulled out in a race |
 | Joysticks and the mouse | untested |
 | Multi-Player (linked machines) | untested |
 | `Setup.cmd` | works from a clean clone on a Windows VM, from the CUE, tools already there, fetching pcrecomp's main itself: three to four minutes; the exe it built raced. Installing the tools and the launcher are untested |

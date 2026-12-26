@@ -7,7 +7,7 @@ host of its own. No emulator, no DOSBox.
 Built on the [pcrecomp](https://github.com/sp00nznet/pcrecomp) toolchain: its LE front end lifts the
 program, and its DOS/4GW host (`runtime/dos32`) answers DOS, DPMI, the VGA, the timer, the keyboard, the
 Miles Sound System and the CD. The lift driver and the host come from the
-[Micro Machines 2](https://github.com/sp00nznet/mm2-recomp) and Mass Destruction recomps.
+[Micro Machines 2](https://github.com/sp00nznet/mm2-recomp) recomp.
 
 ![The Bowl](docs/screenshots/bowl.png)
 
@@ -76,7 +76,8 @@ a race. Esc on the main menu leaves the game. The game's Options, Controls page 
 ## Status
 
 **Playable:** driven by script on every track, in every kind of race for one player, with damage, sound and
-the disc's music. Nobody has played it by hand yet.
+the disc's music. Nobody has played it by hand or listened to it yet: every result below was got by
+script, on our test machines.
 
 | Stage | State |
 |---|---|
