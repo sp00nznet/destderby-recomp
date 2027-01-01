@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `build.cmd`, which Setup runs, takes a pcrecomp path with a space in it.
+
 ## [0.1.0] - 2026-12-25
 
 - Picture settings in the F10 menu, saved in `derby.ini`: drawn at 2, 3 or 4 times the size, widescreen with
